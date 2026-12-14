@@ -63,6 +63,9 @@ export type HttpMethod = "GET" | "POST";
 /**
  * Media type for multimodal content
  */
+/** Semantic purpose of an audio file; its wire MIME type remains audio/*. */
+export type AudioKind = "voice" | "audio" | "music";
+
 export type MediaType = "image" | "audio" | "video";
 
 // =============================================================================
@@ -71,6 +74,12 @@ export type MediaType = "image" | "audio" | "video";
 
 /** OpenAI model options (verified 2026-08-18) */
 export type OpenAiModel =
+  | "gpt-6.3-astra"
+  | "gpt-image-2.6-sunburst"
+  | "gpt-image-2.6-flare"
+  | "gpt-image-2.5-sunburst"
+  | "gpt-image-2.5-flare"
+  | "gpt-image-2"
   | "gpt-5.6-sol"
   | "gpt-5.6-terra"
   | "gpt-5.6-luna"
@@ -109,6 +118,8 @@ export type GeminiModel =
   | "gemini-3.1-flash-lite"
   | "gemini-3.1-pro-preview"
   | "gemini-3-flash-preview"
+  | "gemini-nano-banana-3"
+  | "gemini-nano-banana-2.1"
   | "gemini-3.1-flash-image"
   | "gemini-3.1-flash-lite-image"
   | "gemini-3-pro-image"
@@ -260,7 +271,19 @@ export type IdeogramModel =
  * body field; `_vector` variants emit SVG/vector output.
  * @see https://www.recraft.ai/docs/api-reference/models/recraft-v3
  */
-export type RecraftModel = "recraftv3" | "recraftv3_vector" | "recraftv2";
+export type RecraftModel =
+  | "recraftv4_1"
+  | "recraftv4_1_flash_v2"
+  | "recraftv4_1_pro"
+  | "recraftv4_1_vector"
+  | "recraftv4_1_pro_vector"
+  | "recraftv4_1_utility"
+  | "recraftv4_1_utility_pro"
+  | "recraftv4_1_utility_vector"
+  | "recraftv4_1_utility_pro_vector"
+  | "recraftv3"
+  | "recraftv3_vector"
+  | "recraftv2";
 
 /**
  * Stability AI image models (verified 2026-11-23 against docs.stability.ai).
@@ -347,7 +370,12 @@ export type PikaModel = string & {};
  * The adapter sends a default voice; billing is per character.
  */
 export type ElevenLabsModel =
-  "eleven_multilingual_v2" | "eleven_v4" | "eleven_v3" | "eleven_flash_v2_5";
+  | "music_v2_5"
+  | "eleven_text_to_sound_v3"
+  | "eleven_multilingual_v2"
+  | "eleven_v4"
+  | "eleven_v3"
+  | "eleven_flash_v2_5";
 
 /** Union of all model types */
 export type LlmModel =
@@ -416,6 +444,12 @@ export const LLM_PROVIDERS: LlmProvider[] = [
  */
 export const PROVIDER_MODELS: Record<LlmProvider, readonly string[]> = {
   openai: [
+    "gpt-6.3-astra",
+    "gpt-image-2.6-sunburst",
+    "gpt-image-2.6-flare",
+    "gpt-image-2.5-sunburst",
+    "gpt-image-2.5-flare",
+    "gpt-image-2",
     "gpt-5.6-sol",
     "gpt-5.6-terra",
     "gpt-5.6-luna",
@@ -452,6 +486,8 @@ export const PROVIDER_MODELS: Record<LlmProvider, readonly string[]> = {
     "gemini-3.1-flash-lite",
     "gemini-3.1-pro-preview",
     "gemini-3-flash-preview",
+    "gemini-nano-banana-3",
+    "gemini-nano-banana-2.1",
     "gemini-3.1-flash-image",
     "gemini-3.1-flash-lite-image",
     "gemini-3-pro-image",
@@ -543,7 +579,20 @@ export const PROVIDER_MODELS: Record<LlmProvider, readonly string[]> = {
     "flux-3-image",
   ] as const,
   ideogram: ["ideogram-3", "ideogram-3-turbo", "ideogram-3-quality"] as const,
-  recraft: ["recraftv3", "recraftv3_vector", "recraftv2"] as const,
+  recraft: [
+    "recraftv4_1",
+    "recraftv4_1_flash_v2",
+    "recraftv4_1_pro",
+    "recraftv4_1_vector",
+    "recraftv4_1_pro_vector",
+    "recraftv4_1_utility",
+    "recraftv4_1_utility_pro",
+    "recraftv4_1_utility_vector",
+    "recraftv4_1_utility_pro_vector",
+    "recraftv3",
+    "recraftv3_vector",
+    "recraftv2",
+  ] as const,
   stability: [
     "stable-image-ultra",
     "stable-image-core",
@@ -592,6 +641,8 @@ export const PROVIDER_MODELS: Record<LlmProvider, readonly string[]> = {
     "pika/pika-2.5/image-to-video",
   ] as const,
   elevenlabs: [
+    "music_v2_5",
+    "eleven_text_to_sound_v3",
     "eleven_multilingual_v2",
     "eleven_v4",
     "eleven_v3",
@@ -660,14 +711,18 @@ export interface MediaFormatSupport {
  * false = not supported
  */
 export interface ModelCapabilities {
+  voiceInput?: boolean; // Speech recognition or understanding
+  voiceOutput?: boolean; // Speech synthesis
+  musicInput?: boolean; // Can understand music
+  musicOutput?: boolean; // Can generate music
   // Input capabilities (what the model can receive)
   visionInput?: boolean; // Can process images
-  audioInput?: boolean; // Can process audio
+  audioInput?: boolean; // Can process sound effects
   videoInput?: boolean; // Can process video
 
   // Output capabilities (what the model can generate)
   imageOutput?: boolean; // Can generate images
-  audioOutput?: boolean; // Can generate audio
+  audioOutput?: boolean; // Can generate sound effects
   videoOutput?: boolean; // Can generate video
 
   // Tool capabilities
@@ -686,6 +741,7 @@ export interface ModelCapabilities {
  * Used to pass media to multimodal models.
  */
 export interface MediaContent {
+  audioKind?: AudioKind;
   /** Type of media */
   type: MediaType;
   /** Format of the data */
@@ -703,6 +759,7 @@ export interface MediaContent {
  * Returned when models generate images, audio, or video.
  */
 export interface GeneratedMedia {
+  audioKind?: AudioKind;
   /** Type of generated media */
   type: MediaType;
   /** MIME type of the generated media */
@@ -719,6 +776,10 @@ export interface GeneratedMedia {
  * Required capabilities detected from a schema
  */
 export interface RequiredCapabilities {
+  voiceInput?: boolean; // Speech recognition or understanding
+  voiceOutput?: boolean; // Speech synthesis
+  musicInput?: boolean; // Can understand music
+  musicOutput?: boolean; // Can generate music
   visionInput?: boolean; // Matches ModelCapabilities.visionInput
   audioInput?: boolean;
   videoInput?: boolean;
@@ -745,7 +806,7 @@ function detectMediaType(
  */
 function scanSchemaForMediaTypes(
   schema: Record<string, unknown>,
-  result: Set<"image" | "audio" | "video">
+  result: Set<MediaType | AudioKind | "unclassifiedAudio">
 ): void {
   if (!schema || typeof schema !== "object") return;
 
@@ -754,7 +815,11 @@ function scanSchemaForMediaTypes(
   if (typeof contentMediaType === "string") {
     const mediaType = detectMediaType(contentMediaType);
     if (mediaType) {
-      result.add(mediaType);
+      const kind = schema["x-audio-kind"];
+      if (mediaType !== "audio") result.add(mediaType);
+      else if (kind === "voice" || kind === "music" || kind === "audio")
+        result.add(kind);
+      else result.add("unclassifiedAudio");
     }
   }
 
@@ -781,25 +846,42 @@ function scanSchemaForMediaTypes(
  */
 export function detectRequiredCapabilities(
   inputSchema?: Record<string, unknown> | null,
-  outputSchema?: Record<string, unknown> | null
+  outputSchema?: Record<string, unknown> | null,
+  includeUnclassifiedAudio = true
 ): RequiredCapabilities {
   const result: RequiredCapabilities = {};
 
   // Scan input schema for required input capabilities
   if (inputSchema) {
-    const inputMediaTypes = new Set<"image" | "audio" | "video">();
+    const inputMediaTypes = new Set<
+      MediaType | AudioKind | "unclassifiedAudio"
+    >();
     scanSchemaForMediaTypes(inputSchema, inputMediaTypes);
     if (inputMediaTypes.has("image")) result.visionInput = true;
-    if (inputMediaTypes.has("audio")) result.audioInput = true;
+    if (inputMediaTypes.has("voice")) result.voiceInput = true;
+    if (inputMediaTypes.has("music")) result.musicInput = true;
+    if (
+      inputMediaTypes.has("audio") ||
+      (includeUnclassifiedAudio && inputMediaTypes.has("unclassifiedAudio"))
+    )
+      result.audioInput = true;
     if (inputMediaTypes.has("video")) result.videoInput = true;
   }
 
   // Scan output schema for required output capabilities
   if (outputSchema) {
-    const outputMediaTypes = new Set<"image" | "audio" | "video">();
+    const outputMediaTypes = new Set<
+      MediaType | AudioKind | "unclassifiedAudio"
+    >();
     scanSchemaForMediaTypes(outputSchema, outputMediaTypes);
     if (outputMediaTypes.has("image")) result.imageOutput = true;
-    if (outputMediaTypes.has("audio")) result.audioOutput = true;
+    if (outputMediaTypes.has("voice")) result.voiceOutput = true;
+    if (outputMediaTypes.has("music")) result.musicOutput = true;
+    if (
+      outputMediaTypes.has("audio") ||
+      (includeUnclassifiedAudio && outputMediaTypes.has("unclassifiedAudio"))
+    )
+      result.audioOutput = true;
     if (outputMediaTypes.has("video")) result.videoOutput = true;
   }
 
@@ -996,6 +1078,7 @@ export function formatCostPerMillion(pricing: ModelPricing): string {
 // =============================================================================
 
 export interface JsonSchema {
+  "x-audio-kind"?: AudioKind;
   type?: string;
   properties?: Record<string, JsonSchema>;
   items?: JsonSchema;
@@ -1069,6 +1152,8 @@ export interface Project {
  * Used to configure models like GPT-4o (audio), Imagen (images), Veo (video).
  */
 export interface MediaOutputConfig {
+  voice?: boolean;
+  music?: boolean;
   /** Whether the endpoint expects audio output */
   audio?: boolean;
   /** Whether the endpoint expects image output */

@@ -35,7 +35,13 @@ export interface ProviderRequestPromptInput extends PromptInput {
   temperature?: number;
   maxTokens?: number;
   media?: MediaContent[];
-  expectsMediaOutput?: { image?: boolean; audio?: boolean; video?: boolean };
+  expectsMediaOutput?: {
+    image?: boolean;
+    audio?: boolean;
+    voice?: boolean;
+    music?: boolean;
+    video?: boolean;
+  };
 }
 
 // Re-export types from shared package

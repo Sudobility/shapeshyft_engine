@@ -2,7 +2,7 @@
  * Media utilities for extracting and parsing media from input data.
  */
 
-import type { MediaContent, MediaType } from "../types/index.js";
+import type { MediaContent, MediaType, JsonSchema } from "../types/index.js";
 import {
   DATA_URL_REGEX,
   PROVIDER_URL_REGEX,
@@ -138,15 +138,26 @@ function isMediaValue(value: unknown): value is string {
  * Recursively extract media from input data.
  * Replaces media fields with placeholders like "[Image: fieldName]".
  */
+function annotateAudio(media: MediaContent, schema?: JsonSchema): void {
+  const kind = schema?.["x-audio-kind"];
+  if (
+    media.type === "audio" &&
+    (kind === "audio" || kind === "voice" || kind === "music")
+  )
+    media.audioKind = kind;
+}
+
 function extractFromObject(
   data: Record<string, unknown>,
   media: MediaContent[],
   errors: string[],
+  schema?: JsonSchema,
   path: string = ""
 ): Record<string, unknown> {
   const result: Record<string, unknown> = {};
 
   for (const [key, value] of Object.entries(data)) {
+    const property = schema?.properties?.[key];
     const fieldPath = path ? `${path}.${key}` : key;
 
     if (isMediaValue(value)) {
@@ -162,6 +173,7 @@ function extractFromObject(
         errors.push(`${fieldPath}: ${parseResult.error}`);
         result[key] = value; // Keep original on error
       } else if (parseResult.media) {
+        annotateAudio(parseResult.media, property);
         media.push(parseResult.media);
         // Replace with placeholder
         const typeLabel =
@@ -179,6 +191,7 @@ function extractFromObject(
             item as Record<string, unknown>,
             media,
             errors,
+            property?.items,
             `${fieldPath}[${index}]`
           );
         }
@@ -192,6 +205,7 @@ function extractFromObject(
             errors.push(`${itemPath}: ${parseResult.error}`);
             return item;
           } else if (parseResult.media) {
+            annotateAudio(parseResult.media, property?.items);
             media.push(parseResult.media);
             const typeLabel =
               parseResult.media.type.charAt(0).toUpperCase() +
@@ -207,6 +221,7 @@ function extractFromObject(
         value as Record<string, unknown>,
         media,
         errors,
+        property,
         fieldPath
       );
     } else {
@@ -222,12 +237,13 @@ function extractFromObject(
  * Returns cleaned input (with placeholders) and extracted media array.
  */
 export function extractMediaFromInput(
-  input: Record<string, unknown>
+  input: Record<string, unknown>,
+  schema?: JsonSchema
 ): ExtractionResult {
   const media: MediaContent[] = [];
   const errors: string[] = [];
 
-  const cleanedInput = extractFromObject(input, media, errors);
+  const cleanedInput = extractFromObject(input, media, errors, schema);
 
   if (errors.length > 0) {
     return { error: errors.join("; ") };

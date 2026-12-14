@@ -32,7 +32,13 @@ export interface ChatBodyInput {
   /** Input media (images, audio). Placeholders already in `prompt`. */
   media?: MediaContent[];
   /** What media the endpoint generates (only audio is honoured, OpenAI only). */
-  expectsMediaOutput?: { image?: boolean; audio?: boolean; video?: boolean };
+  expectsMediaOutput?: {
+    image?: boolean;
+    audio?: boolean;
+    voice?: boolean;
+    music?: boolean;
+    video?: boolean;
+  };
 }
 
 // =============================================================================
@@ -61,7 +67,7 @@ export type TokenLimitParam = "max_tokens" | "max_completion_tokens";
  * OpenAI models that reject `max_tokens`: the reasoning-era families, matched
  * on the family prefix so the next member is covered the day it ships.
  */
-const REQUIRES_MAX_COMPLETION_TOKENS = /^(gpt-5|o[1-9])/i;
+const REQUIRES_MAX_COMPLETION_TOKENS = /^(gpt-[56]|o[1-9])/i;
 
 /** What to call the output cap for this provider and model. */
 export function tokenLimitParamFor(
@@ -194,8 +200,8 @@ export function buildOpenAIChatBody(
   // V1: voice and format are fixed.
   const audioOutput =
     !dialect.plainUserContent &&
-    input.expectsMediaOutput?.audio === true &&
-    getModelCapabilities(input.model).audioOutput === true;
+    (input.expectsMediaOutput?.voice || input.expectsMediaOutput?.audio) &&
+    getModelCapabilities(input.model).voiceOutput === true;
 
   return {
     model: input.model,

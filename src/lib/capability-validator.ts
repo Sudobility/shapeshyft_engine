@@ -32,6 +32,8 @@ export interface ValidationContext {
   expectsOutput: {
     image?: boolean;
     audio?: boolean;
+    voice?: boolean;
+    music?: boolean;
     video?: boolean;
   };
 }
@@ -83,8 +85,16 @@ export function validateMediaCapabilities(
     if (media.type === "image" && caps.visionInput === false) {
       errors.push(`Model ${ctx.model} does not support image input`);
     }
-    if (media.type === "audio" && caps.audioInput === false) {
-      errors.push(`Model ${ctx.model} does not support audio input`);
+    if (media.type === "audio") {
+      // A bare audio MIME type predates semantic kinds and can carry speech or music.
+      const supported = media.audioKind
+        ? (caps[`${media.audioKind}Input`] ??
+          (caps.audioInput === false ? false : undefined))
+        : caps.voiceInput || caps.musicInput || caps.audioInput;
+      if (supported === false)
+        errors.push(
+          `Model ${ctx.model} does not support ${media.audioKind ?? "audio"} input`
+        );
     }
     if (media.type === "video" && caps.videoInput === false) {
       errors.push(`Model ${ctx.model} does not support video input`);
@@ -149,6 +159,14 @@ export function validateMediaCapabilities(
 
   if (ctx.expectsOutput.image && caps.imageOutput === false) {
     errors.push(`Model ${ctx.model} does not support image generation`);
+  }
+  for (const kind of ["voice", "music"] as const) {
+    if (
+      ctx.expectsOutput[kind] &&
+      caps[`${kind}Output`] !== true &&
+      Object.keys(caps).length
+    )
+      errors.push(`Model ${ctx.model} does not support ${kind} generation`);
   }
   if (ctx.expectsOutput.audio && caps.audioOutput === false) {
     errors.push(`Model ${ctx.model} does not support audio generation`);

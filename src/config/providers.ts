@@ -350,7 +350,7 @@ export const PROVIDERS: ProviderConfig[] = [
   {
     id: "elevenlabs",
     name: "ElevenLabs",
-    description: "Text-to-speech audio generation",
+    description: "Speech synthesis, sound effects, and music generation",
     allowsCustomModel: false,
     defaultModel: "eleven_multilingual_v2",
     requiresEndpointUrl: false,
@@ -363,6 +363,7 @@ export const PROVIDERS: ProviderConfig[] = [
 
 export const PROVIDER_MODELS: Record<LlmProvider, string[]> = {
   openai: [
+    "gpt-6.3-astra",
     // GPT-5.6 family (July 2026) - 1.05M context
     "gpt-5.6-sol",
     "gpt-5.6-terra",
@@ -382,15 +383,12 @@ export const PROVIDER_MODELS: Record<LlmProvider, string[]> = {
     "gpt-4.1-nano",
     "gpt-4o",
     "gpt-4o-mini",
-    // Image generation. gpt-image-2 (Apr 2026) and gpt-image-2.5 (Sep 2026)
-    // supersede gpt-image-1 (which deprecates 2026-10-23). 2.5 ships as two
-    // snapshots at the same price: -flare (default, fast, high-volume) and
-    // -sunburst (flagship, best editing/reference precision). The bare
-    // "gpt-image-2.5" id is NOT callable — use a snapshot.
+    // Images API generation and editing models.
+    "gpt-image-2.6-sunburst",
+    "gpt-image-2.6-flare",
     "gpt-image-2.5-sunburst",
     "gpt-image-2.5-flare",
     "gpt-image-2",
-    "gpt-image-1",
   ],
   anthropic: [
     // Current generation
@@ -417,6 +415,8 @@ export const PROVIDER_MODELS: Record<LlmProvider, string[]> = {
     "gemini-3.1-pro-preview",
     "gemini-3-flash-preview",
     // Image generation (Nano Banana)
+    "gemini-nano-banana-3",
+    "gemini-nano-banana-2.1",
     "gemini-3.1-flash-image",
     "gemini-3.1-flash-lite-image",
     "gemini-3-pro-image",
@@ -568,7 +568,20 @@ export const PROVIDER_MODELS: Record<LlmProvider, string[]> = {
   // the API's rendering_speed; all three hit the ideogram-3 endpoint.
   ideogram: ["ideogram-3", "ideogram-3-turbo", "ideogram-3-quality"],
   // Recraft -- https://www.recraft.ai/docs/api-reference
-  recraft: ["recraftv3", "recraftv3_vector", "recraftv2"],
+  recraft: [
+    "recraftv4_1",
+    "recraftv4_1_flash_v2",
+    "recraftv4_1_pro",
+    "recraftv4_1_vector",
+    "recraftv4_1_pro_vector",
+    "recraftv4_1_utility",
+    "recraftv4_1_utility_pro",
+    "recraftv4_1_utility_vector",
+    "recraftv4_1_utility_pro_vector",
+    "recraftv3",
+    "recraftv3_vector",
+    "recraftv2",
+  ],
   // Stability AI -- https://docs.stability.ai/api-reference. ultra/core are
   // their own endpoints; sd3.5-* hit /sd3 with a model field.
   stability: [
@@ -619,6 +632,8 @@ export const PROVIDER_MODELS: Record<LlmProvider, string[]> = {
   pika: ["pika/pika-2.5/text-to-video", "pika/pika-2.5/image-to-video"],
   // ElevenLabs text-to-speech -- https://elevenlabs.io/docs
   elevenlabs: [
+    "music_v2_5",
+    "eleven_text_to_sound_v3",
     "eleven_multilingual_v2",
     "eleven_v4",
     "eleven_v3",
@@ -632,6 +647,16 @@ export const PROVIDER_MODELS: Record<LlmProvider, string[]> = {
 
 export const MODEL_CAPABILITIES: Record<string, ModelCapabilities> = {
   // OpenAI — https://developers.openai.com/api/docs/models
+  "gpt-6.3-astra": {
+    visionInput: true,
+    audioInput: false,
+    videoInput: false,
+    imageOutput: false,
+    audioOutput: false,
+    videoOutput: false,
+    webSearch: true,
+    mediaFormats: { imageFormats: ["url", "base64"] },
+  },
   "gpt-5.6-sol": {
     visionInput: true,
     audioInput: false,
@@ -791,6 +816,24 @@ export const MODEL_CAPABILITIES: Record<string, ModelCapabilities> = {
   // gpt-image-2 / gpt-image-2.5 share gpt-image-1's shape: reference images in
   // via images/edits (visionInput), base64 image out. 2.5 accepts up to 16
   // reference images per call.
+  "gpt-image-2.6-flare": {
+    visionInput: true,
+    audioInput: false,
+    videoInput: false,
+    imageOutput: true,
+    audioOutput: false,
+    videoOutput: false,
+    mediaFormats: { imageFormats: ["base64"] },
+  },
+  "gpt-image-2.6-sunburst": {
+    visionInput: true,
+    audioInput: false,
+    videoInput: false,
+    imageOutput: true,
+    audioOutput: false,
+    videoOutput: false,
+    mediaFormats: { imageFormats: ["base64"] },
+  },
   "gpt-image-2": {
     visionInput: true,
     audioInput: false,
@@ -914,6 +957,8 @@ export const MODEL_CAPABILITIES: Record<string, ModelCapabilities> = {
   // Google Gemini — https://ai.google.dev/gemini-api/docs/models
   "gemini-3.7-flash": {
     visionInput: true,
+    voiceInput: true,
+    musicInput: true,
     audioInput: true,
     videoInput: true,
     imageOutput: false,
@@ -928,6 +973,8 @@ export const MODEL_CAPABILITIES: Record<string, ModelCapabilities> = {
   },
   "gemini-3.6-flash": {
     visionInput: true,
+    voiceInput: true,
+    musicInput: true,
     audioInput: true,
     videoInput: true,
     imageOutput: false,
@@ -942,6 +989,8 @@ export const MODEL_CAPABILITIES: Record<string, ModelCapabilities> = {
   },
   "gemini-3.5-flash": {
     visionInput: true,
+    voiceInput: true,
+    musicInput: true,
     audioInput: true,
     videoInput: true,
     imageOutput: false,
@@ -956,6 +1005,8 @@ export const MODEL_CAPABILITIES: Record<string, ModelCapabilities> = {
   },
   "gemini-3.5-flash-lite": {
     visionInput: true,
+    voiceInput: true,
+    musicInput: true,
     audioInput: true,
     videoInput: true,
     imageOutput: false,
@@ -969,6 +1020,8 @@ export const MODEL_CAPABILITIES: Record<string, ModelCapabilities> = {
   },
   "gemini-3.1-flash-lite": {
     visionInput: true,
+    voiceInput: true,
+    musicInput: true,
     audioInput: true,
     videoInput: true,
     imageOutput: false,
@@ -982,6 +1035,8 @@ export const MODEL_CAPABILITIES: Record<string, ModelCapabilities> = {
   },
   "gemini-3.1-pro-preview": {
     visionInput: true,
+    voiceInput: true,
+    musicInput: true,
     audioInput: true,
     videoInput: true,
     imageOutput: false,
@@ -996,6 +1051,8 @@ export const MODEL_CAPABILITIES: Record<string, ModelCapabilities> = {
   },
   "gemini-3-flash-preview": {
     visionInput: true,
+    voiceInput: true,
+    musicInput: true,
     audioInput: true,
     videoInput: true,
     imageOutput: false,
@@ -1006,6 +1063,24 @@ export const MODEL_CAPABILITIES: Record<string, ModelCapabilities> = {
       audioFormats: ["url", "base64", "gcs"],
       videoFormats: ["url", "base64", "gcs"],
     },
+  },
+  "gemini-nano-banana-2.1": {
+    visionInput: true,
+    audioInput: false,
+    videoInput: false,
+    imageOutput: true,
+    audioOutput: false,
+    videoOutput: false,
+    mediaFormats: { imageFormats: ["base64"] },
+  },
+  "gemini-nano-banana-3": {
+    visionInput: true,
+    audioInput: false,
+    videoInput: false,
+    imageOutput: true,
+    audioOutput: false,
+    videoOutput: false,
+    mediaFormats: { imageFormats: ["base64"] },
   },
   "gemini-3.1-flash-image": {
     visionInput: true,
@@ -1036,6 +1111,8 @@ export const MODEL_CAPABILITIES: Record<string, ModelCapabilities> = {
   },
   "gemini-2.5-pro": {
     visionInput: true,
+    voiceInput: true,
+    musicInput: true,
     audioInput: true,
     videoInput: true,
     imageOutput: false,
@@ -1049,6 +1126,8 @@ export const MODEL_CAPABILITIES: Record<string, ModelCapabilities> = {
   },
   "gemini-2.5-flash": {
     visionInput: true,
+    voiceInput: true,
+    musicInput: true,
     audioInput: true,
     videoInput: true,
     imageOutput: false,
@@ -1062,6 +1141,8 @@ export const MODEL_CAPABILITIES: Record<string, ModelCapabilities> = {
   },
   "gemini-2.5-flash-lite": {
     visionInput: true,
+    voiceInput: true,
+    musicInput: true,
     audioInput: true,
     videoInput: true,
     imageOutput: false,
@@ -1084,10 +1165,13 @@ export const MODEL_CAPABILITIES: Record<string, ModelCapabilities> = {
   },
   "gemini-2.5-flash-native-audio-preview-12-2025": {
     visionInput: true,
+    voiceInput: true,
+    musicInput: true,
     audioInput: true,
     videoInput: false,
     imageOutput: false,
-    audioOutput: true,
+    voiceOutput: false, // Speech output requires the Gemini Live API.
+    audioOutput: false,
     videoOutput: false,
     mediaFormats: {
       imageFormats: ["url", "base64", "gcs"],
@@ -1326,21 +1410,25 @@ export const MODEL_CAPABILITIES: Record<string, ModelCapabilities> = {
   },
   "whisper-large-v3": {
     visionInput: false,
-    audioInput: true,
+    voiceInput: true,
+    musicInput: false,
+    audioInput: false,
     videoInput: false,
     imageOutput: false,
     audioOutput: false,
     videoOutput: false,
-    mediaFormats: { audioFormats: ["file"] },
+    mediaFormats: { audioFormats: ["base64", "file"] },
   },
   "whisper-large-v3-turbo": {
     visionInput: false,
-    audioInput: true,
+    voiceInput: true,
+    musicInput: false,
+    audioInput: false,
     videoInput: false,
     imageOutput: false,
     audioOutput: false,
     videoOutput: false,
-    mediaFormats: { audioFormats: ["file"] },
+    mediaFormats: { audioFormats: ["base64", "file"] },
   },
 
   // xAI — https://docs.x.ai/docs/models
@@ -1740,7 +1828,50 @@ export const MODEL_CAPABILITIES: Record<string, ModelCapabilities> = {
     ])
   ),
 
-  // Audio-generation models (text-to-speech): audio out, no media in.
+  // Recraft generation through this adapter accepts a text prompt.
+  ...Object.fromEntries(
+    [
+      "recraftv4_1",
+      "recraftv4_1_flash_v2",
+      "recraftv4_1_pro",
+      "recraftv4_1_vector",
+      "recraftv4_1_pro_vector",
+      "recraftv4_1_utility",
+      "recraftv4_1_utility_pro",
+      "recraftv4_1_utility_vector",
+      "recraftv4_1_utility_pro_vector",
+    ].map(id => [
+      id,
+      { visionInput: false, imageOutput: true } satisfies ModelCapabilities,
+    ])
+  ),
+
+  // Sound generation from text, classified by the track the endpoint returns.
+  music_v2_5: {
+    visionInput: false,
+    videoInput: false,
+    imageOutput: false,
+    videoOutput: false,
+    musicOutput: true,
+    audioOutput: false,
+    voiceOutput: false,
+    musicInput: false,
+    audioInput: false,
+    voiceInput: false,
+  },
+  eleven_text_to_sound_v3: {
+    visionInput: false,
+    videoInput: false,
+    imageOutput: false,
+    videoOutput: false,
+    audioOutput: true,
+    voiceOutput: false,
+    musicOutput: false,
+    musicInput: false,
+    audioInput: false,
+    voiceInput: false,
+  },
+  // Text-to-speech produces a voice track.
   ...Object.fromEntries(
     [
       "eleven_multilingual_v2",
@@ -1754,7 +1885,8 @@ export const MODEL_CAPABILITIES: Record<string, ModelCapabilities> = {
         audioInput: false,
         videoInput: false,
         imageOutput: false,
-        audioOutput: true,
+        voiceOutput: true,
+        audioOutput: false,
         videoOutput: false,
       } satisfies ModelCapabilities,
     ])
@@ -1802,11 +1934,26 @@ const DEEPSEEK_PEAK: ModelPricing["peak"] = {
 };
 
 export const MODEL_PRICING: Record<string, ModelPricing> = {
+  // ElevenLabs API list rates, cents per minute of generated track.
+  music_v2_5: { input: 0, output: 0, audioOutput: 15 },
+  eleven_text_to_sound_v3: { input: 0, output: 0, audioOutput: 12 },
   // OpenAI — https://developers.openai.com/api/docs/pricing
   // Cached input is 0.1x. GPT-5.6 also bills cache writes at 1.25x input.
   // web_search_preview: $10 / 1K calls on reasoning models (GPT-5 family),
   // $25 / 1K on GPT-4.1 and GPT-4o.
   // Sol is on promotion "at least through November 21, 2026"; list is 500 / 3000.
+  "gpt-6.3-astra": {
+    input: 800,
+    output: 4000,
+    cachedInput: 40,
+    cacheWriteInput: 1000,
+    longContext: {
+      minPromptTokens: 272_001,
+      input: 1600,
+      output: 6000,
+      cachedInput: 80,
+    },
+  },
   "gpt-5.6-sol": {
     input: 400,
     output: 2000,
@@ -1881,6 +2028,20 @@ export const MODEL_PRICING: Record<string, ModelPricing> = {
   // gpt-image-2.5 (-flare and -sunburst, same rates): text in $5/1M, image in
   // $8/1M, image-output tokens $30/1M — cheaper than v1/v2. Token usage drives
   // the estimate; imageOutput (~$0.03 medium 1024^2) is the per-image fallback.
+  "gpt-image-2.6-sunburst": {
+    input: 500,
+    output: 3000,
+    cachedInput: 125,
+    imageInput: 0.8,
+    imageOutput: 3,
+  },
+  "gpt-image-2.6-flare": {
+    input: 500,
+    output: 3000,
+    cachedInput: 125,
+    imageInput: 0.8,
+    imageOutput: 3,
+  },
   "gpt-image-2.5-flare": {
     input: 500,
     output: 3000,
@@ -2002,6 +2163,18 @@ export const MODEL_PRICING: Record<string, ModelPricing> = {
     output: 300,
     cachedInput: 5,
     audioTokenInput: 100,
+  },
+  "gemini-nano-banana-3": {
+    input: 150,
+    output: 3000,
+    reasoningTokens: 750,
+    imageOutput: 3.36,
+  },
+  "gemini-nano-banana-2.1": {
+    input: 150,
+    output: 3000,
+    reasoningTokens: 750,
+    imageOutput: 3.36,
   },
   "gemini-3.1-flash-image": { input: 50, output: 300, imageOutput: 6.7 }, // Nano Banana 2; per image at 1K (4.5 at 0.5K, 10.1 at 2K, 15.1 at 4K)
   "gemini-3.1-flash-lite-image": { input: 25, output: 150, imageOutput: 3.36 }, // Nano Banana 2 Lite; per image at 1K
@@ -2251,6 +2424,15 @@ export const MODEL_PRICING: Record<string, ModelPricing> = {
   "ideogram-3-turbo": { input: 0, output: 0, imageOutput: 3.0 }, // Turbo $0.03
   "ideogram-3-quality": { input: 0, output: 0, imageOutput: 9.0 }, // Quality $0.09
   // Recraft -- https://www.recraft.ai/docs/api-reference/pricing
+  recraftv4_1: { input: 0, output: 0, imageOutput: 3.5 },
+  recraftv4_1_flash_v2: { input: 0, output: 0, imageOutput: 0.7 },
+  recraftv4_1_pro: { input: 0, output: 0, imageOutput: 21 },
+  recraftv4_1_vector: { input: 0, output: 0, imageOutput: 8 },
+  recraftv4_1_pro_vector: { input: 0, output: 0, imageOutput: 30 },
+  recraftv4_1_utility: { input: 0, output: 0, imageOutput: 3.5 },
+  recraftv4_1_utility_pro: { input: 0, output: 0, imageOutput: 21 },
+  recraftv4_1_utility_vector: { input: 0, output: 0, imageOutput: 8 },
+  recraftv4_1_utility_pro_vector: { input: 0, output: 0, imageOutput: 30 },
   recraftv3: { input: 0, output: 0, imageOutput: 4.0 }, // $0.04 raster
   recraftv3_vector: { input: 0, output: 0, imageOutput: 8.0 }, // $0.08 vector
   recraftv2: { input: 0, output: 0, imageOutput: 2.2 }, // $0.022 raster

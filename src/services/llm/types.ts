@@ -46,6 +46,8 @@ interface LLMRequestBase {
   expectsMediaOutput?: {
     image?: boolean;
     audio?: boolean;
+    music?: boolean;
+    voice?: boolean;
     video?: boolean;
   };
   /** Enable web search (OpenAI Responses API) */

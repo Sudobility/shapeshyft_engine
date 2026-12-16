@@ -35,6 +35,8 @@ export { getModelPricing } from "../../config/providers.js";
  */
 interface LLMRequestBase {
   prompt: string;
+  voice?: string;
+  lyrics?: string;
   systemPrompt?: string;
   outputSchema: JsonSchema;
   model?: string;

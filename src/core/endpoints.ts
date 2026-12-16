@@ -60,6 +60,8 @@ export const PROVIDER_ENDPOINTS: Record<LlmProvider, string> = {
   minimax: "https://api.minimax.io/v1/video_generation",
   pika: "https://api.dev.pika.art/v1/media/{model}",
   // Audio-generation provider (text-to-speech).
+  deepgram: "https://api.deepgram.com/v1/listen",
+  self_hosted_audio: "",
   elevenlabs: "https://api.elevenlabs.io/v1/text-to-speech/{voice_id}",
 };
 

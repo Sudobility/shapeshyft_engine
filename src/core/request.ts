@@ -5,7 +5,11 @@
  * key. The key is never part of it.
  */
 
-import type { AiProviderRequest, LlmProvider } from "../types/index.js";
+import {
+  getAudioOperation,
+  type AiProviderRequest,
+  type LlmProvider,
+} from "../types/index.js";
 import { getProviderById } from "../config/providers.js";
 import { isTranscriptionModel } from "../lib/capability-validator.js";
 import { ANTHROPIC_VERSION, PROVIDER_ENDPOINTS } from "./endpoints.js";
@@ -56,6 +60,10 @@ export function buildProviderRequest(
   if (!model) {
     throw new Error(`No default model for provider "${provider}"`);
   }
+  if (getAudioOperation(provider, model))
+    throw new Error(
+      "Provider request preview is unavailable for dedicated audio models"
+    );
   const bodyInput: ChatBodyInput = { ...input, model };
 
   if (provider === "anthropic") {

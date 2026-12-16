@@ -56,7 +56,9 @@ export type LlmProvider =
   | "minimax"
   | "pika"
   // Audio-generation provider (text-to-speech)
-  | "elevenlabs";
+  | "elevenlabs"
+  | "deepgram"
+  | "self_hosted_audio";
 
 export type HttpMethod = "GET" | "POST";
 
@@ -433,6 +435,8 @@ export const LLM_PROVIDERS: LlmProvider[] = [
   "minimax",
   "pika",
   "elevenlabs",
+  "deepgram",
+  "self_hosted_audio",
 ];
 
 /**
@@ -442,8 +446,62 @@ export const LLM_PROVIDERS: LlmProvider[] = [
  * Note: `lm_studio` has an empty list because it accepts arbitrary
  * user-supplied model names (any string is valid).
  */
+export type AudioOperation = "transcribe" | "voice" | "audio" | "music";
+export const AUDIO_OPERATIONS: Partial<
+  Record<LlmProvider, Record<string, AudioOperation>>
+> = {
+  openai: {
+    "gpt-transcribe": "transcribe",
+    "gpt-4o-transcribe": "transcribe",
+    "gpt-4o-mini-transcribe": "transcribe",
+    "whisper-1": "transcribe",
+    "gpt-4o-mini-tts": "voice",
+    "tts-1": "voice",
+    "tts-1-hd": "voice",
+  },
+  mistral: {
+    "voxtral-mini-transcribe-3-0": "transcribe",
+    "voxtral-mini-tts-3-0": "voice",
+  },
+  elevenlabs: {
+    scribe_v2: "transcribe",
+  },
+  deepgram: {
+    "nova-3": "transcribe",
+    "aura-2-thalia-en": "voice",
+  },
+  gemini: {
+    "lyria-3.5": "music",
+    "lyria-3-clip-preview": "music",
+    "gemini-3.8-flash-tts": "voice",
+  },
+  fal: {
+    "fal-ai/stable-audio-3/small/sfx/audio-to-audio": "audio",
+    "fal-ai/stable-audio-3/small/music/audio-to-audio": "music",
+    "fal-ai/stable-audio-3/small/music/text-to-audio": "music",
+    "fal-ai/stable-audio-3/small/sfx/text-to-audio": "audio",
+    "fal-ai/stable-audio-3/small/music/base/text-to-audio": "music",
+  },
+  self_hosted_audio: {
+    "openai/whisper-large-v3-turbo": "transcribe",
+    "hexgrad/Kokoro-82M": "voice",
+    "stabilityai/stable-audio-3-small-sfx": "audio",
+    "acestep-v15-turbo": "music",
+  },
+};
+export function getAudioOperation(
+  provider: LlmProvider,
+  model?: string
+): AudioOperation | undefined {
+  const models = AUDIO_OPERATIONS[provider];
+  return models && model && Object.hasOwn(models, model)
+    ? models[model]
+    : undefined;
+}
+
 export const PROVIDER_MODELS: Record<LlmProvider, readonly string[]> = {
   openai: [
+    ...Object.keys(AUDIO_OPERATIONS.openai ?? {}),
     "gpt-6.3-astra",
     "gpt-image-2.6-sunburst",
     "gpt-image-2.6-flare",
@@ -479,6 +537,7 @@ export const PROVIDER_MODELS: Record<LlmProvider, readonly string[]> = {
     "claude-sonnet-4-5-20250929",
   ] as const,
   gemini: [
+    ...Object.keys(AUDIO_OPERATIONS.gemini ?? {}),
     "gemini-3.7-flash",
     "gemini-3.6-flash",
     "gemini-3.5-flash",
@@ -500,6 +559,7 @@ export const PROVIDER_MODELS: Record<LlmProvider, readonly string[]> = {
     "veo-3.1-lite-generate-preview",
   ] as const,
   mistral: [
+    ...Object.keys(AUDIO_OPERATIONS.mistral ?? {}),
     "mistral-large-latest",
     "mistral-large-2512",
     "mistral-medium-latest",
@@ -602,6 +662,7 @@ export const PROVIDER_MODELS: Record<LlmProvider, readonly string[]> = {
   ] as const,
   // fal.ai aggregator -- any `owner/app[/path]` id (allowsCustomModel).
   fal: [
+    ...Object.keys(AUDIO_OPERATIONS.fal ?? {}),
     "fal-ai/flux/dev",
     "fal-ai/flux/schnell",
     "fal-ai/flux-pro/v1.1",
@@ -640,7 +701,10 @@ export const PROVIDER_MODELS: Record<LlmProvider, readonly string[]> = {
     "pika/pika-2.5/text-to-video",
     "pika/pika-2.5/image-to-video",
   ] as const,
+  deepgram: Object.keys(AUDIO_OPERATIONS.deepgram ?? {}),
+  self_hosted_audio: Object.keys(AUDIO_OPERATIONS.self_hosted_audio ?? {}),
   elevenlabs: [
+    ...Object.keys(AUDIO_OPERATIONS.elevenlabs ?? {}),
     "music_v2_5",
     "eleven_text_to_sound_v3",
     "eleven_multilingual_v2",
@@ -902,6 +966,8 @@ export function detectRequiredCapabilities(
  * Video costs: per minute
  */
 export interface ModelPricing {
+  /** Cents per thousand input characters for speech synthesis. */
+  characterInputPerThousand?: number;
   // Text token costs (per 1M tokens in cents)
   input: number; // Cost per 1M input tokens
   output: number; // Cost per 1M output tokens
@@ -1867,6 +1933,7 @@ export interface ProviderConfig {
  * Model information with capabilities and pricing
  */
 export interface ModelInfo {
+  operation?: AudioOperation;
   id: string;
   capabilities: ModelCapabilities;
   pricing: ModelPricing;

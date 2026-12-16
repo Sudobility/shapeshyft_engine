@@ -25,6 +25,7 @@ export * from "./services/llm/usage-error.js";
 export * from "./lib/cost-estimation.js";
 export * from "./services/llm/extract-json.js";
 export * from "./config/providers.js";
+export { getAudioOperation, type AudioOperation } from "./types/index.js";
 export * from "./lib/prompt-builder.js";
 export * from "./lib/api-helper.js";
 export * from "./lib/media-constants.js";

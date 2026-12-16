@@ -111,6 +111,8 @@ export function createLLMProvider(
     case "kling":
     case "minimax":
     case "pika":
+    case "deepgram":
+    case "self_hosted_audio":
     case "elevenlabs":
       return new MediaOnlyProvider(providerType);
     default:

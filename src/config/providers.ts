@@ -119,11 +119,12 @@
  * @see https://docs.typesafe.ai/primitives.md
  */
 
-import type {
-  LlmProvider,
-  ModelCapabilities,
-  ModelPricing,
-  ProviderConfig,
+import {
+  AUDIO_OPERATIONS,
+  type LlmProvider,
+  type ModelCapabilities,
+  type ModelPricing,
+  type ProviderConfig,
 } from "../types/index.js";
 
 // =============================================================================
@@ -348,6 +349,22 @@ export const PROVIDERS: ProviderConfig[] = [
     requiresEndpointUrl: false,
   },
   {
+    id: "deepgram",
+    name: "Deepgram",
+    description: "File transcription and speech synthesis",
+    allowsCustomModel: false,
+    defaultModel: "nova-3",
+    requiresEndpointUrl: false,
+  },
+  {
+    id: "self_hosted_audio",
+    name: "Self-hosted audio",
+    description: "Model server at the configured endpoint URL",
+    allowsCustomModel: false,
+    defaultModel: "openai/whisper-large-v3-turbo",
+    requiresEndpointUrl: true,
+  },
+  {
     id: "elevenlabs",
     name: "ElevenLabs",
     description: "Speech synthesis, sound effects, and music generation",
@@ -363,6 +380,7 @@ export const PROVIDERS: ProviderConfig[] = [
 
 export const PROVIDER_MODELS: Record<LlmProvider, string[]> = {
   openai: [
+    ...Object.keys(AUDIO_OPERATIONS.openai ?? {}),
     "gpt-6.3-astra",
     // GPT-5.6 family (July 2026) - 1.05M context
     "gpt-5.6-sol",
@@ -405,6 +423,7 @@ export const PROVIDER_MODELS: Record<LlmProvider, string[]> = {
     "claude-sonnet-4-5-20250929",
   ],
   gemini: [
+    ...Object.keys(AUDIO_OPERATIONS.gemini ?? {}),
     // Gemini 3 series (stable)
     "gemini-3.7-flash",
     "gemini-3.6-flash",
@@ -431,6 +450,7 @@ export const PROVIDER_MODELS: Record<LlmProvider, string[]> = {
     "veo-3.1-lite-generate-preview",
   ],
   mistral: [
+    ...Object.keys(AUDIO_OPERATIONS.mistral ?? {}),
     "mistral-large-latest",
     "mistral-large-2512",
     "mistral-medium-latest",
@@ -594,6 +614,7 @@ export const PROVIDER_MODELS: Record<LlmProvider, string[]> = {
   // fal.ai aggregator -- https://fal.ai/models. Suggestions only; any fal
   // `owner/app[/path]` id is accepted (allowsCustomModel).
   fal: [
+    ...Object.keys(AUDIO_OPERATIONS.fal ?? {}),
     "fal-ai/flux/dev",
     "fal-ai/flux/schnell",
     "fal-ai/flux-pro/v1.1",
@@ -631,7 +652,10 @@ export const PROVIDER_MODELS: Record<LlmProvider, string[]> = {
   // (allowsCustomModel); these are suggestions pulled live from its catalog.
   pika: ["pika/pika-2.5/text-to-video", "pika/pika-2.5/image-to-video"],
   // ElevenLabs text-to-speech -- https://elevenlabs.io/docs
+  deepgram: Object.keys(AUDIO_OPERATIONS.deepgram ?? {}),
+  self_hosted_audio: Object.keys(AUDIO_OPERATIONS.self_hosted_audio ?? {}),
   elevenlabs: [
+    ...Object.keys(AUDIO_OPERATIONS.elevenlabs ?? {}),
     "music_v2_5",
     "eleven_text_to_sound_v3",
     "eleven_multilingual_v2",
@@ -2486,6 +2510,70 @@ export const MODEL_PRICING: Record<string, ModelPricing> = {
 };
 
 // Default pricing for unknown models
+for (const models of Object.values(AUDIO_OPERATIONS)) {
+  for (const [id, operation] of Object.entries(models)) {
+    MODEL_CAPABILITIES[id] = {
+      voiceInput: operation === "transcribe",
+      voiceOutput: operation === "voice",
+      audioOutput: operation === "audio",
+      musicOutput: operation === "music",
+      musicInput: operation === "music" && id.endsWith("/audio-to-audio"),
+      audioInput: operation === "audio" && id.endsWith("/audio-to-audio"),
+      imageOutput: false,
+      videoOutput: false,
+      visionInput: false,
+      videoInput: false,
+    };
+  }
+}
+for (const [id, requestFee] of Object.entries({
+  "fal-ai/stable-audio-3/small/sfx/audio-to-audio": 2.4,
+  "fal-ai/stable-audio-3/small/music/audio-to-audio": 2.48,
+  "fal-ai/stable-audio-3/small/music/text-to-audio": 2.17,
+  "lyria-3.5": 8,
+  "lyria-3-clip-preview": 4,
+  "fal-ai/stable-audio-3/small/sfx/text-to-audio": 2.06,
+  "fal-ai/stable-audio-3/small/music/base/text-to-audio": 2.81,
+}))
+  MODEL_PRICING[id] = { input: 0, output: 0, requestFee };
+for (const id of Object.keys(AUDIO_OPERATIONS.self_hosted_audio ?? {})) {
+  MODEL_PRICING[id] = { input: 0, output: 0 };
+}
+for (const [id, audioInput] of Object.entries({
+  "nova-3": 0.52,
+  scribe_v2: 22 / 60,
+  "voxtral-mini-transcribe-3-0": 0.35,
+  "gpt-transcribe": 0.45,
+  "whisper-1": 0.6,
+  "gpt-4o-transcribe": 0.6,
+  "gpt-4o-mini-transcribe": 0.3,
+}))
+  MODEL_PRICING[id] = { input: 0, output: 0, audioInput };
+
+Object.assign(MODEL_PRICING, {
+  "gpt-4o-transcribe": {
+    input: 250,
+    output: 1000,
+    audioTokenInput: 600,
+    audioInput: 0.6,
+  },
+  "gpt-4o-mini-transcribe": {
+    input: 125,
+    output: 500,
+    audioTokenInput: 300,
+    audioInput: 0.3,
+  },
+  "gemini-3.8-flash-tts": { input: 50, output: 900 },
+  "gpt-4o-mini-tts": { input: 60, output: 1200, audioOutput: 1.5 },
+});
+for (const [id, characterInputPerThousand] of Object.entries({
+  "tts-1": 1.5,
+  "tts-1-hd": 3,
+  "aura-2-thalia-en": 3,
+  "voxtral-mini-tts-3-0": 1.3,
+}))
+  MODEL_PRICING[id] = { input: 0, output: 0, characterInputPerThousand };
+
 export const DEFAULT_MODEL_PRICING: ModelPricing = { input: 100, output: 300 };
 
 // =============================================================================
